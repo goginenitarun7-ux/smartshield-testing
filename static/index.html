@@ -1,0 +1,424 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>SmartCare Shield</title>
+
+    <link rel="stylesheet" href="/static/style.css">
+
+    <link rel="stylesheet" href="/static/navigation.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+
+        <div class="brand">
+            <h2>SMARTCARE <span>SHIELD</span></h2>
+            <small>Intelligent Remote Monitoring</small>
+        </div>
+
+        <div class="status" id="serverStatus">
+            Checking connection...
+        </div>
+
+    </header>
+
+
+    <div class="layout">
+
+        <aside class="sidebar">
+
+            <p class="section-label">WORKSPACE</p>
+
+            <div class="nav-item active">Dashboard</div>
+            <div class="nav-item">Live Monitoring</div>
+            <div class="nav-item">Network Analytics</div>
+            <div class="nav-item">AI Controller</div>
+            <div class="nav-item">Rescue Monitor</div>
+            <div class="nav-item">Research Analytics</div>
+            <div class="nav-item">Device Management</div>
+            <div class="nav-item">Session History</div>
+            <div class="nav-item">Settings</div>
+
+            <div class="device">
+
+                <small>EDGE DEVICE</small>
+
+                <h4>Jetson Orin NX</h4>
+
+                <p>○ Not connected</p>
+
+            </div>
+
+        </aside>
+
+
+        <main class="main">
+
+            <div class="page-heading">
+
+                <h1>Monitoring Dashboard</h1>
+
+                <p>
+                    Secure real-time video and intelligent monitoring
+                </p>
+
+            </div>
+
+
+            <!-- SESSION MANAGEMENT -->
+
+            <div class="session-grid">
+
+                <section class="panel">
+
+                    <h3>Start a secure session</h3>
+
+                    <p>Create a new session as the host.</p>
+
+                    <input
+                        id="hostName"
+                        type="text"
+                        maxlength="50"
+                        placeholder="Enter your name">
+
+                    <button class="primary" id="startBtn">
+                        Start New Session
+                    </button>
+
+                </section>
+
+
+                <section class="panel">
+
+                    <h3>Join a secure session</h3>
+
+                    <p>
+                        Enter the invitation code and encryption key.
+                    </p>
+
+                    <input
+                        id="viewerName"
+                        type="text"
+                        maxlength="50"
+                        placeholder="Enter your name">
+
+                    <input
+                        id="joinCode"
+                        type="text"
+                        maxlength="8"
+                        autocomplete="off"
+                        style="text-transform: uppercase;"
+                        placeholder="Enter session code">
+
+                    <button class="secondary" id="joinBtn">
+                        Join Session
+                    </button>
+
+                </section>
+
+            </div>
+
+
+            <!-- LIVE MONITORING -->
+
+            <div class="monitor-grid">
+
+                <section class="panel video-panel">
+
+                    <div class="panel-heading">
+
+                        <h3>Live Video Stream</h3>
+
+                        <span class="tag" id="videoStatus">
+                            OFFLINE
+                        </span>
+
+                    </div>
+
+
+                    <div class="video-container"
+                         id="videoContainer">
+
+                        <video
+                            id="liveVideo"
+                            autoplay
+                            playsinline
+                            muted>
+                        </video>
+
+                        <div class="video-placeholder"
+                             id="videoPlaceholder">
+
+                            <div class="camera-icon">◉</div>
+
+                            <h3>No Active Video Stream</h3>
+
+                            <p>
+                                Start or join a session to continue
+                            </p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- VIDEO CONTROLS -->
+
+                    <div class="video-controls">
+
+                        <button id="micBtn" disabled>
+                            Microphone
+                        </button>
+
+                        <button id="manualRoiBtn" disabled>
+                            Manual ROI
+                        </button>
+
+                        <button id="autoRoiBtn" disabled>
+                            Auto ROI
+                        </button>
+
+                        <button id="scrambleBtn" disabled>
+                            Auto Encrypt
+                        </button>
+
+                        <button id="descrambleBtn" disabled>
+                            Auto Decrypt
+                        </button>
+
+                        <button id="fullscreenBtn">
+                            Full Screen
+                        </button>
+
+                    </div>
+
+                </section>
+
+
+                <div class="right-panels">
+
+
+                    <!-- NETWORK STATUS -->
+
+                    <section class="panel">
+
+                        <h3>Network Status</h3>
+
+                        <div class="metric">
+                            <span>Bandwidth Estimate</span>
+                            <strong id="bandwidth">— Mbps</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>Latency / RTT</span>
+                            <strong id="latency">— ms</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>Jitter</span>
+                            <strong id="jitter">— ms</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>Packet Loss</span>
+                            <strong id="packetLoss">— %</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>Frame Rate</span>
+                            <strong id="fps">— FPS</strong>
+                        </div>
+
+                    </section>
+
+
+                    <!-- AI CONTROLLER -->
+
+                    <section class="panel">
+
+                        <h3>AI Controller</h3>
+
+                        <div class="metric">
+                            <span>Risk Score</span>
+                            <strong id="riskScore">—</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>ROI Confidence</span>
+                            <strong id="roiConfidence">—</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>ROI Mode</span>
+                            <strong id="roiMode">Inactive</strong>
+                        </div>
+
+                        <div class="metric">
+                            <span>Encoding</span>
+                            <strong id="encodingMode">—</strong>
+                        </div>
+
+                    </section>
+
+
+                    <!-- PARTICIPANTS -->
+
+                    <section class="panel">
+
+                        <h3 id="participantCount">
+                            Participants (0)
+                        </h3>
+
+                        <p id="sessionStatus">
+                            No active session
+                        </p>
+
+                        <div id="hostControls" hidden>
+
+                            <small>SESSION CODE</small>
+
+                            <h2 id="sessionCode"
+                                style="
+                                    color: #43dbbd;
+                                    letter-spacing: 3px;
+                                ">
+                                --------
+                            </h2>
+
+                            <div style="
+                                display: flex;
+                                flex-wrap: wrap;
+                                gap: 6px;
+                                margin-bottom: 15px;
+                            ">
+
+                                <button id="copyCodeBtn">
+                                    Copy Code
+                                </button>
+
+                                <button id="rotateCodeBtn">
+                                    New Code
+                                </button>
+
+                                <button id="lockBtn">
+                                    Lock Session
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <div id="participantList"></div>
+
+                        <button
+                            id="leaveBtn"
+                            style="
+                                background: #702d38;
+                                width: 100%;
+                                margin-top: 15px;
+                            "
+                            hidden>
+
+                            Leave Session
+
+                        </button>
+
+                    </section>
+
+                </div>
+
+            </div>
+
+
+            <!-- LIVE STATISTICS -->
+
+            <div class="stats-grid">
+
+                <section class="panel">
+
+                    <small>FRAME FRESHNESS</small>
+
+                    <h2 id="frameFreshness">— ms</h2>
+
+                </section>
+
+                <section class="panel">
+
+                    <small>CONNECTION STATUS</small>
+
+                    <h2 id="recoveryStatus">Offline</h2>
+
+                </section>
+
+                <section class="panel">
+
+                    <small>VIDEO BITRATE</small>
+
+                    <h2 id="videoBitrate">— Mbps</h2>
+
+                </section>
+
+            </div>
+
+
+            <!-- RESEARCH ANALYTICS -->
+
+            <section class="panel analytics">
+
+                <h3>Real-Time Research Analytics</h3>
+
+                <p>
+                    Live WebRTC measurements |
+                    Last 60 seconds |
+                    1-second sampling interval
+                </p>
+
+                <div class="chart-placeholder"
+                     id="analyticsChart">
+
+                    Waiting for live telemetry
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+
+    <!-- LOAD SCRIPTS IN THIS ORDER -->
+
+    <script src="/static/app.js"></script>
+
+    <script src="/static/roi.js"></script>
+
+    <script src="/static/encryption.js"></script>
+
+    <script src="/static/metrics.js"></script>
+
+    <script src="/static/adaptive.js"></script>
+    <script src="/static/risk.js"></script>
+    <script src="/static/rescue.js"></script>
+    <script src="/static/research.js"></script>
+    <script src="/static/history.js"></script>
+    <script src="/static/edge.js"></script>
+    <script src="/static/jetson-receiver.js"></script>
+    <script src="/static/ice-route.js"></script>
+    <script src="/static/navigation.js"></script>
+</body>
+
+</html>
+
+
+
+

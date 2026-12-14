@@ -1,0 +1,68 @@
+# SmartCare Shield — Jetson Host Control v2 (JET-04)
+
+**14 December 2026 | Website integration build | private-lab validation**
+
+Baseline preserved: IMX219 CSI / NVIDIA Argus / GStreamer / hardware H.264 / 1280×720 @ 30 FPS / target 4 Mbps / ISP tuning / DTLS-SRTP. Adaptive ROI is disabled. No changes to the validated media pipeline are included or requested. This is a control-plane integration, not a new encoder. JET-03A/B remain installed. Real hardware validation, full browser regression, cloud session persistence and Render deployment are pending. Use non-sensitive test video only.
+
+## 1. Start the website backend and operator page
+
+Install `update_jet04.py` from the existing SmartShield root after JET-03A/B. Start `jetson_control_server:app` (one worker). Local-only smoke test: `python -m uvicorn jetson_control_server:app --host 127.0.0.1 --port 8000 --workers 1`. For physical integration, the website team must supply the previously validated HTTPS LAN base URL and trusted certificate setup, existing STUN/TURN configuration and existing lab enrollment/admin credentials; replace only the ASGI entry point in that launch command. Do not use plain HTTP across the LAN or disable certificate verification. No actual address or secret is supplied here. Operator page: `/jetson-control`; existing browser host and viewer page: `/`. The actual current `index.html` was not uploaded (only a backup), so the host control page is separate and the existing index is untouched. The operator page uses the existing shared private-lab `X-Device-Admin` secret, held only in page memory. No browser camera, microphone or app AES key is requested by the control page. Not production user-account authorization.
+
+Environment: `SMARTSHIELD_EDGE_REGISTRATION_KEY` and `SMARTSHIELD_DEVICE_ADMIN_KEY` (existing distinct strong secrets, >=32 characters). `SMARTSHIELD_FEEDBACK_MIN_INTERVAL_MS=500` (JET-03A; accepted range 500–2000). `SMARTSHIELD_DEVICE_DB` optionally sets the local registry path (default `%LOCALAPPDATA%/SmartShield/device_registry.sqlite3` on Windows). Alternatively `SMARTSHIELD_DEVICE_DATABASE_URL` sets a PostgreSQL DSN for the registry only; requires `psycopg` and a durable database. PostgreSQL path not live-tested. SQLite is the tested local default; do not use an ephemeral disk for durable cloud identity. Table `smartshield_lab_device_identity_v2` contains device ID, name and SHA-256 digest of a high-entropy bearer, not raw bearer. No camera footage or feedback samples are persisted in this registry. Single backend process only; don't share a registry between concurrent servers. Existing Neon browser launcher is NOT the entry point for this milestone. Physical sessions are in RAM and end on backend restart. Persistent device identity is independent of active sessions.
+
+## 2. Control v2 HTTP API
+
+All paths below are relative to `/api/control/v2/devices`. JSON request/response. Authenticate using the appropriate header, not query parameters. Successful enrollment returns the device bearer once; store it and device ID atomically on Jetson in a private file (mode 0600, accessible to service account). Never put it into Git, logs or the website. Use existing registration secret only for first enrollment, separate from media participant token and admin key. Do not fall back to enrollment on timeout, DNS failure, or 403. If identity is lost or revoked, operator must explicitly authorize replacement. Legacy `/api/devices/register` is for old clients only; it creates an immediate session and must NOT be used by the v2 control client.
+
+| Method | Suffix | Auth | JSON body |
+|---|---|---|---|
+| POST | `/enroll` | `X-Edge-Registration` | `{"name":"Jetson Orin NX"}` |
+| POST | `/{device_id}/heartbeat` | `Authorization: Bearer <device_token>` | `{"boot_id":"process-unique-id","camera_state":"stopped","applied_command_id":null}` |
+| GET | no suffix | `X-Device-Admin` | none |
+| POST | `/{device_id}/session` | admin | none |
+| POST | `/{device_id}/camera` | admin | `{"state":"started"}` or `{"state":"stopped"}` |
+| POST | `/{device_id}/invitation` | admin | `{"action":"rotate_code"}`, `lock`, `unlock`, or `{"action":"remove","participant_id":"viewer-id"}` |
+| DELETE | `/{device_id}/session` | admin | none |
+| DELETE | `/{device_id}` | admin | none; permanent revocation |
+
+Enrollment response: `{"protocol_version":2,"device_id":"opaque-id","device_token":"opaque-secret"}`. Discovery returns `{"devices":[...]}`; each device contains `device_id,name,online,session_id,code,locked,signaling_online,desired_camera,camera_state,command_id,acknowledged,viewers` (viewers list of id/name). Session/camera/invitation/end operations return the same device shape. Admin responses never include bearer tokens. Enrollment limit 8 v2 identities. No credential transfer between legacy and v2 identities. Existing legacy registrations still work for old clients; don't run both clients for one physical camera.
+
+## 3. Jetson heartbeat, commands and safety lease
+
+Boot ID must be unique for each control process start, constant during that process. Heartbeat every ~1000 ms, one request in flight; minimum accepted interval 500 ms, 429 Retry-After: 1. Example response (idle):
+
+```json
+{"protocol_version":2,"lease_seconds":10,"heartbeat_interval_ms":1000,"command":{"id":"opaque-command-id","camera":"stopped"},"assignment":null,"adaptive_roi_enabled":false}
+```
+
+`camera_state` is one of `started`, `stopped`, `error`, `unknown`. Acknowledge a command by returning its ID in the next heartbeat **only after the actual camera action succeeds**, not just when the command is received. On failure report `error` (do not falsely ACK). Deduplicate IDs, serialize start/stop, reconcile the actual state; never restart the pipeline just because a repeated heartbeat returns the same command. New process, expired lease, or backend restart requests STOP and requires a new explicit start. A device becomes offline after 10 seconds without accepted v2 heartbeat. Website session creation requires online device and stopped-state ACK. It returns an invitation but does not start camera; a new STOP command must also be acknowledged before Start is enabled. Start requires active session and online device. End Session invalidates participant credentials and requests STOP; physical stop is confirmed only by device ACK. Offline stop is not an immediate guarantee.
+
+**Jetson-side requirement:** enforce a 10-second local monotonic lease independently of the HTTP request loop; measure conservatively from the send time of the last successful authenticated heartbeat, stop capture/transmission on expiry or authorization loss even if HTTP/DNS is unavailable. Do not treat a 429 or timed-out request as a lease renewal. Do not start if assignment is absent, lease expired, or the command belongs to an obsolete assignment. On process startup, default to stopped. The existing automatic startup service should start the control client, not independently auto-start an uncommanded camera; coordinate one media owner and keep the checksum-verified baseline available for rollback. Implement these behaviors using the existing media lifecycle interface or wrapper; do not alter pipeline settings. Preserve host signaling while media is stopped if supported. If Stop closes host signaling for longer than its grace period, the room may expire; operator creates a new session explicitly. A physical restart can preserve identity but not an expired/ended room.
+
+When `assignment` becomes non-null, it includes the existing v1 assignment fields: `session_id`, `source=jetson`, `media_security_policy=dtls_srtp_only`, `self_id` (host participant ID), `token` (host participant bearer), `code`, `role=host`, `participants`, `locked`, `host_online`, `host_reconnect_grace_seconds`, `ice_config`, `protocol_version=1`, `device_id`, `signaling_path`, `reconnect_grace_seconds=60`. The outer heartbeat is protocol 2. Establish signaling using the assignment's host participant token, not the device bearer. On new assignment, discard prior signaling/ICE/feedback state; on null, stop and clear old assignment. On reconnect with same assignment, reauthenticate and offer fresh H.264 negotiation; do not duplicate media processes or recreate sessions. Do not regenerate credentials after transient failures. Respect 429 Retry-After and backoff 1/2/4/8/15s with jitter on DNS/socket failure; lease stop applies independently.
+
+## 4. Existing media/signaling contract (unchanged)
+
+WSS `/ws/signaling/{session_id}`; first message `{"type":"auth","token":"host-participant-token"}`. Native Jetson hosts may omit Origin; browser viewers must satisfy existing Origin policy. `ready` contains connected viewer IDs. On `peer_joined` send a fresh offer to the viewer (including returning viewer); on `peer_left` clean up that peer. Sender sends `{type:"offer",target:viewer_id,payload:{type:"offer",sdp:"..."}}`; viewer sends `answer`; both relay `ice_candidate` (existing payload). Server rewrites target routing to `sender` on delivered messages. Use current `ice_config` from assignment; preserve DTLS-SRTP and H.264 profile/payload negotiation. JET-03B allows bounded 60-second viewer recovery, retains viewer bearer and accepts validated replacement offers; real media client behavior still needs testing. A repeated offer requires serialized negotiation and stale ICE cleanup. `session_ended`, `removed`, `left`, 403/404/410 mean do not retry expired credentials indefinitely. On transient disconnection retry existing assignment; no automatic new invitations.
+
+Viewer: `POST /api/sessions/join` body `{"name":"Viewer","source":"jetson","code":"CURRENT_INVITATION"}`. Existing one-viewer limit. Use Jetson receive-only mode; no application AES key. 404 means no matching code on that backend; check active session, correct hostname, current code; 409 can mean source mismatch/slot occupied; 403 locked/revoked. Invitation rotation invalidates old code for new joins, not current viewer bearer. Remove viewer explicitly invalidates that bearer and rotates code. The website's Browser Host mode retains its existing AES-GCM policy. The control page is not a media receiver; use existing viewer page to watch the stream.
+
+## 5. Existing ROI and feedback v1 (unchanged payloads)
+
+`Authorization: Bearer <device_token>` for the following when assigned:
+- GET `/api/devices/{device_id}/session` (v1 assignment refresh, optional).
+- GET `/api/devices/{device_id}/roi` (revision, normalized manual regions, auto settings, epoch). Manual ROI API retained. Managed session auto-mode PUT is blocked for initial validation. Device must also enforce `adaptive_roi_enabled:false` and ignore adaptive commands; do not run adaptive encoder or detector. Manual geometry delivery is not proof of applied tracking.
+- POST `/api/devices/{device_id}/heartbeat` with `{"revision":N}` for applied ROI acknowledgement ONLY (separate from v2 control heartbeat, optional during baseline; never ACK unapplied revision).
+- GET `/api/devices/{device_id}/network-feedback` (~1 Hz). `status` is waiting/live/stale/disconnected, `sequence`, `age_ms`, `ttl_ms=3500`, `sample` or null. Do not use stale samples. Sequence resets in new rooms. Device can continue polling while assigned; after termination use v2 heartbeat, not legacy re-registration.
+
+Browser feedback POST `/api/sessions/{sid}/network-feedback` with viewer participant bearer and strict v1 schema:
+```json
+{"protocol_version":1,"peer_id":"host-participant-id","rtt_ms":45.0,"jitter_ms":8.0,"packet_loss_pct":1.2,"received_bitrate_bps":4000000.0,"available_incoming_bitrate_bps":null,"decoded_fps":30.0,"sample_window_ms":1000.0}
+```
+Required keys; unsupported values null. JET-03A client minimum 1000 ms, single-flight, Retry-After/backoff; server minimum 500 ms per viewer/session (max 2 accepted/s), configurable 500–2000 ms. HTTP 429 does not refresh TTL or increment sequence. Old socket samples invalid after reconnection. TTL remains 3500 ms. Do not disable global or external rate limits. Backend validates server-receipt freshness, not capture time. Browser receiver diagnostics stay local; no strict schema expansion.
+
+## 6. Acceptance tests and known limitations
+
+Run isolated `tests/test_host_control.py` in a disposable copy of the project (it uses temporary SQLite and test keys; never on active service). Tests here ran using JET-03A/B actual patched server files, earlier ROI/edge/ICE source and a minimal history_server import stub. Covered authentication, enrollment, idle ACK, website create/start/stop, invitation rotation/lock, manual ROI, blocked automatic ROI, feedback rate and TTL, end, identity after re-opening app, revocation. Python/JS syntax checked; no real camera/browser or PostgreSQL test. Real test: enroll once, idle heartbeat, restart Jetson/backend and verify original ID, create/ACK STOP, start/ACK, join and verify 720p30 H.264, measure 120s feedback/decoder/drop/FPS, close viewer signaling and recover, stop/ACK, end and verify old code/bearer invalid, simulate lease expiry with network disconnect; ensure camera stops even offline. No production deployment or clinical readiness implied.
+
+Browser SQLite/Neon recovery launchers not modified or merged; use new module only for isolated physical host-control validation. Active physical sessions and invitation codes do NOT survive backend restart in this build. Persistent device identities do, if registry durable. Render/Neon integration, production per-user auth, reverse-proxy rate limits and full UI regression remain separate gates. Do not deploy until validated. Do not change the HD baseline until controlled evidence indicates an encoder issue.

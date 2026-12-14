@@ -1,0 +1,325 @@
+
+/* ==========================================
+   SMARTCARE SHIELD
+   DASHBOARD NAVIGATION STYLING
+   ========================================== */
+
+.ss-nav-hidden,
+.ss-legacy-sidebar {
+    display: none !important;
+}
+
+
+/* ==========================================
+   SIDEBAR
+   ========================================== */
+
+.ss-navigation {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.ss-nav-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 15px 8px 22px;
+}
+
+.ss-nav-brand strong {
+    color: #43dbbd;
+    font-size: 15px;
+    letter-spacing: 0.6px;
+}
+
+.ss-nav-brand span {
+    color: #8da2ba;
+    font-size: 11px;
+}
+
+.ss-nav-label {
+    color: #63758c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    padding: 12px 8px;
+}
+
+
+/* ==========================================
+   NAVIGATION BUTTONS
+   ========================================== */
+
+.ss-navigation .ss-nav-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: 100%;
+    min-height: 44px;
+
+    padding: 11px 10px;
+
+    background: transparent;
+    color: #b7c7d8;
+
+    border: 1px solid transparent;
+    border-radius: 7px;
+
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s,
+        border-color 0.15s,
+        color 0.15s;
+}
+
+.ss-navigation .ss-nav-button:hover:not(:disabled) {
+    background: #182a3e;
+    color: #ffffff;
+}
+
+.ss-navigation .ss-nav-button.ss-nav-active {
+    background: #17363f;
+    color: #43dbbd;
+    border-color: #28564e;
+}
+
+.ss-navigation .ss-nav-button:focus-visible {
+    outline: 2px solid #43dbbd;
+    outline-offset: 2px;
+}
+
+.ss-navigation .ss-nav-button:disabled {
+    color: #52677e;
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.ss-nav-number {
+    font-size: 11px;
+    color: #63758c;
+    font-variant-numeric: tabular-nums;
+}
+
+.ss-nav-active .ss-nav-number {
+    color: #43dbbd;
+}
+
+.ss-nav-future {
+    border-top: 1px solid #223249;
+    margin-top: 20px;
+    padding-top: 8px;
+}
+
+
+/* ==========================================
+   WORKSPACE HEADER
+   ========================================== */
+
+.ss-workspace-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+
+    padding: 24px;
+    margin-bottom: 20px;
+
+    background: #101c2e;
+
+    border: 1px solid #223249;
+    border-radius: 12px;
+}
+
+.ss-workspace-label {
+    color: #43dbbd;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.ss-workspace-header h2 {
+    margin: 8px 0;
+    font-size: 27px;
+    color: #e5edf5;
+}
+
+.ss-workspace-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #8da2ba;
+}
+
+
+/* ==========================================
+   SESSION INDICATOR
+   ========================================== */
+
+.ss-session-indicator {
+    color: #8da2ba;
+    background: #182638;
+
+    border: 1px solid #304157;
+    border-radius: 20px;
+
+    padding: 8px 13px;
+
+    font-size: 10px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ss-session-indicator.ss-session-active {
+    color: #43dbbd;
+    background: #11362e;
+    border-color: #27634f;
+}
+
+
+/* ==========================================
+   OVERVIEW CARDS
+   ========================================== */
+
+.ss-overview-cards {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(160px, 1fr));
+
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.ss-overview-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+
+    min-height: 85px;
+
+    padding: 15px;
+
+    background: #101c2e;
+    border: 1px solid #223249;
+    border-radius: 10px;
+}
+
+.ss-overview-card span {
+    color: #8da2ba;
+    font-size: 12px;
+}
+
+.ss-overview-card strong {
+    display: block;
+
+    margin-top: 10px;
+
+    color: #e5edf5;
+    font-size: 19px;
+
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ==========================================
+   PERSISTENT LIVE VIDEO
+   ========================================== */
+
+.ss-preview-info {
+    font-size: 12px;
+    color: #8da2ba;
+    margin: 0 0 10px;
+}
+
+.monitor-grid.ss-single-column {
+    grid-template-columns:
+        minmax(0, 1fr) !important;
+}
+
+.ss-compact-video .video-container {
+    width: 100%;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+
+/* ==========================================
+   RESPONSIVE DESIGN
+   ========================================== */
+
+@media (max-width: 900px) {
+
+    .ss-workspace-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 18px;
+    }
+
+    .ss-overview-cards {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .ss-navigation {
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .ss-workspace-header h2 {
+        font-size: 22px;
+    }
+
+    .ss-overview-card strong {
+        font-size: 16px;
+    }
+
+}
+
+
+/* PHASE 13 DASHBOARD POLISH */
+
+@media (min-width: 901px) {
+
+    .sidebar {
+        position: sticky;
+        top: 12px;
+        align-self: start;
+        max-height: calc(100vh - 24px);
+        overflow-y: auto;
+    }
+
+    .ss-compact-video .video-container:not(:fullscreen) {
+        max-width: 300px;
+    }
+
+}
+
+.ss-compact-video .video-container:fullscreen {
+    max-width: none !important;
+}
+
+.ss-workspace-header {
+    padding: 18px 24px;
+}
+
+.ss-overview-card {
+    min-height: 70px;
+}
+
+.ss-overview-card strong {
+    font-size: 17px;
+}
