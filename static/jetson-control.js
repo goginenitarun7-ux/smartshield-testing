@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  let key='', generation=0, busy=false, timer=null, nextAt=0;
+  let key='', generation=0, busy=false, timer=null, nextAt=0, listStatusPending=true;
   async function call(path,method='GET',body) {
     const r=await fetch('/api/control/v2/devices'+path,{method,cache:'no-store',
       headers:{'X-Device-Admin':key,'Content-Type':'application/json'},
@@ -12,6 +12,7 @@
   }
   function render(devices){
     $('devices').replaceChildren();
+    if(!devices.length){const empty=document.createElement('p');empty.textContent='No devices registered yet.';$('devices').append(empty);}
     for(const d of devices){
       const card=document.createElement('section'), title=document.createElement('h2'), info=document.createElement('pre');
       title.textContent=d.name+' — '+(d.online?'Online':'Offline');
@@ -33,7 +34,24 @@
       $('devices').append(card);
     }
   }
-  async function refresh(){if(!key||busy||performance.now()<nextAt)return;busy=true;const g=generation;try{const r=await call('');if(g===generation)render(r.devices);}catch(e){if(g===generation)$('status').textContent=e.message;}finally{busy=false;}}
-  $('connect').onclick=()=>{key=$('admin').value;$('admin').value='';generation++;clearInterval(timer);timer=setInterval(refresh,1500);refresh();};
-  $('disconnect').onclick=()=>{key='';generation++;clearInterval(timer);timer=null;$('devices').replaceChildren();$('status').textContent='Operator disconnected; device sessions are not ended.';};
+  async function refresh(){
+    if(!key||busy||performance.now()<nextAt)return;
+    busy=true;const g=generation;
+    try{
+      const r=await call('');
+      if(g===generation){
+        if(!Array.isArray(r.devices))throw Error('Invalid device list response');
+        render(r.devices);
+        if(listStatusPending){$('status').textContent='Connected. Device list loaded.';listStatusPending=false;}
+      }
+    }catch(e){if(g===generation){listStatusPending=true;$('devices').replaceChildren();$('status').textContent=e.message;}}
+    finally{busy=false;}
+  }
+  $('connect').onclick=()=>{
+    key=$('admin').value;$('admin').value='';generation++;clearInterval(timer);timer=null;
+    listStatusPending=true;$('devices').replaceChildren();
+    if(!key){$('status').textContent='Enter the device administrator key.';return;}
+    $('status').textContent='Connecting...';timer=setInterval(refresh,1500);refresh();
+  };
+  $('disconnect').onclick=()=>{key='';generation++;clearInterval(timer);timer=null;listStatusPending=true;$('devices').replaceChildren();$('status').textContent='Operator disconnected; device sessions are not ended.';};
 })();
